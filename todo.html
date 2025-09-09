@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Tracker | To-Do App</title>
+   <link href="./dist/output.css" rel="stylesheet">
+
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+    <style>
+      /* --- Global Styles --- */
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #1e293b;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #475569;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+      }
+
+      /* Monospace font */
+      @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap");
+      .font-fira {
+        font-family: "Fira Code", monospace;
+      }
+
+      /* --- Canvas Background --- */
+      #interactive-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+
+      /* --- Task List Container --- */
+     
+
+      /* --- NEW "Data Shard" Task Item Styles --- */
+      .task-shard {
+        background-color: rgba(9, 22, 41, 0.7); /* Dark, translucent base */
+        backdrop-filter: blur(4px);
+        clip-path: polygon(0% 0%, 100% 0%, 100% 85%, 85% 100%, 0% 100%);
+        border: 1px solid rgba(14, 165, 233, 0.2); /* Faint outer border */
+        transform: perspective(800px); /* Prepare for 3D transform */
+      }
+
+      .task-shard:hover {
+        transform: perspective(800px) translateY(-5px) rotateY(-4deg)
+          scale(1.03);
+        border-color: rgba(14, 165, 233, 0.6);
+        box-shadow: 0 10px 30px -10px rgba(14, 165, 233, 0.3);
+      }
+
+      /* --- Animations --- */
+      /* Hologram animations */
+      @keyframes flicker {
+        0%,
+        18%,
+        22%,
+        25%,
+        53%,
+        57%,
+        100% {
+          opacity: 0.8;
+        }
+        20%,
+        24%,
+        55% {
+          opacity: 0.4;
+        }
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+      @keyframes glitch-intense {
+        0% {
+          transform: translate(0, 0);
+          opacity: 1;
+        }
+        25% {
+          transform: translate(8px, -4px);
+          opacity: 0.8;
+        }
+        50% {
+          transform: translate(-8px, 4px);
+          opacity: 1;
+        }
+        75% {
+          transform: translate(4px, -8px);
+          opacity: 0.6;
+        }
+        100% {
+          transform: translate(0, 0);
+          opacity: 1;
+        }
+      }
+
+      /* Toast (pop-up) animations */
+      .toast-in {
+        animation: slideIn 0.3s forwards;
+      }
+      .toast-out {
+        animation: slideOut 0.3s forwards;
+      }
+      @keyframes slideIn {
+        0% {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes slideOut {
+        0% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+      }
+
+      /* Task entrance animation */
+      @keyframes task-entering-animation {
+        from {
+          opacity: 0;
+          transform: scale(0.9);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      .task-entering {
+        animation: task-entering-animation 0.4s ease forwards;
+      }
+
+      /* Task deleting animation */
+      @keyframes fadeOut {
+        from {
+          opacity: 1;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: scale(0.9);
+        }
+      }
+      .task-deleting {
+        animation: fadeOut 0.4s ease forwards;
+      }
+    </style>
+    <script>
+      tailwind.config = { darkMode: "class" };
+    </script>
+  </head>
+  <body class="bg-slate-900 text-slate-200 font-sans antialiased">
+    <canvas id="interactive-bg"></canvas>
+
+    <header class="relative text-center py-20 px-4 overflow-hidden">
+      <div class="relative z-10">
+        <h1
+          class="text-5xl md:text-6xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-sky-400"
+        >
+          Task Tracker
+        </h1>
+        <p class="mt-4 text-lg text-slate-400 max-w-2xl mx-auto">
+          Organize your life, one task at a time. The clarity you need to
+          achieve your goals.
+        </p>
+      </div><div id="streak-counter" class="flex items-center gap-2 text-amber-400 font-bold">
+    </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-6 -mt-16 md:-mt-20 relative z-20">
+      <form id="task-form" class="max-w-3xl mx-auto p-4 font-fira">
+        <div
+          id="hologram-container"
+          class="relative group"
+          style="animation: float 5s ease-in-out infinite"
+        >
+          <div
+            class="absolute -top-2 -left-2 w-10 h-6 border-t-2 border-l-2 border-sky-400/80"
+            style="animation: flicker 3s linear infinite"
+          ></div>
+          <div
+            class="absolute -top-2 -right-2 w-10 h-6 border-t-2 border-r-2 border-sky-400/80"
+            style="animation: flicker 3.2s linear infinite"
+          ></div>
+          <div
+            class="absolute -bottom-2 -left-2 w-10 h-6 border-b-2 border-l-2 border-sky-400/80"
+            style="animation: flicker 2.8s linear infinite"
+          ></div>
+          <div
+            class="absolute -bottom-2 -right-2 w-10 h-6 border-b-2 border-r-2 border-sky-400/80"
+            style="animation: flicker 3.5s linear infinite"
+          ></div>
+
+          <input
+            type="text"
+            id="task-input"
+            required
+            class="w-full bg-transparent text-sky-300 text-center text-lg p-4 border-y-2 border-sky-900 focus:outline-none focus:border-sky-500 transition-all placeholder:text-sky-700"
+            placeholder="[ Plan. Execute. Repeat. ]"
+            autocomplete="off"
+          />
+        </div>
+        <div class="flex items-center justify-end mt-4 gap-5">
+          <button
+            type="submit"
+            class="bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-5 rounded-lg transition-colors shadow-lg shadow-sky-900/50 flex items-center gap-2 font-fira"
+          >
+            // ENGAGE
+          </button>
+          <button
+            type="button"
+            id="voice-command-btn"
+            class="bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-5 rounded-lg transition-colors shadow-lg shadow-sky-900/50 flex items-center gap-2 font-fira"
+          >
+            <i class="fa-solid fa-microphone"></i>
+            <span>VOICE COMMAND</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-8">
+        <aside
+          class="md:col-span-1 bg-slate-800/50 p-4 rounded-xl border border-slate-700 backdrop-blur-sm"
+        >
+          <h2 class="text-xl font-semibold mb-4 text-slate-300">Projects</h2>
+          <ul id="project-list" class="space-y-2 mb-6"></ul>
+          <form id="project-form" class="flex gap-2">
+            <input
+              type="text"
+              id="project-input"
+              placeholder="New Project"
+              class="w-full bg-slate-700 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+            />
+            <button
+              type="submit"
+              class="bg-slate-600 hover:bg-slate-500 p-2 rounded-md"
+            >
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </form>
+         <hr class="border-slate-700 my-6" />
+<h2 class="text-xl font-semibold mb-4 text-slate-300">Filters</h2>
+<ul id="filters" class="space-y-2">
+    <li>
+        <a href="#" data-filter="all" class="flex items-center justify-between p-2 rounded-md hover:bg-slate-700 transition-colors">
+            <span class="flex items-center gap-3"><i class="fa-solid fa-inbox w-5 text-center"></i> All Tasks</span>
+            <span class="count-badge"></span>
+        </a>
+    </li>
+    <li>
+        <a href="#" data-filter="today" class="flex items-center justify-between p-2 rounded-md hover:bg-slate-700 transition-colors">
+            <span class="flex items-center gap-3"><i class="fa-solid fa-calendar-day w-5 text-center"></i> Today</span>
+            <span class="count-badge"></span>
+        </a>
+    </li>
+    <li>
+        <a href="#" data-filter="pending" class="flex items-center justify-between p-2 rounded-md hover:bg-slate-700 transition-colors">
+            <span class="flex items-center gap-3"><i class="fa-solid fa-hourglass-half w-5 text-center"></i> Pending</span>
+            <span class="count-badge"></span>
+        </a>
+    </li>
+    <li>
+        <a href="#" data-filter="completed" class="flex items-center  justify-between p-2 rounded-md hover:bg-slate-700 transition-colors">
+            <span class="flex items-center gap-3"><i class="fa-solid fa-check-double w-5 text-center"></i> Completed</span>
+            <span class="count-badge"></span>
+        </a>
+    </li>
+</ul>
+        </aside>
+
+        <section class="md:col-span-3">
+          <div
+            class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4"
+          >
+            <h2
+              id="current-view-title"
+              class="text-2xl font-bold text-slate-200"
+            >
+              All Tasks
+            </h2>
+            <div class="flex items-center gap-4 w-full md:w-auto">
+              <input
+                type="text"
+                id="search-input"
+                placeholder="Search tasks..."
+                class="w-full md:w-auto bg-slate-800 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-sky-600 border border-slate-700"
+              />
+              <button
+                id="export-btn"
+                class="bg-slate-800 p-2 px-4 rounded-md hover:bg-slate-700 border border-slate-700"
+              >
+                <i class="fa-solid fa-file-arrow-down"></i>
+              </button>
+            </div>
+          </div>
+          <div
+            id="task-list-container"
+            class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 min-h-[400px] backdrop-blur-sm"
+          >
+            <div id="task-list" class="space-y-3"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div
+      id="edit-modal"
+      class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center hidden z-50"
+    ></div>
+    <div
+      id="toast-container"
+      class="fixed bottom-5 right-5 z-50 space-y-3"
+    ></div>
+
+    <script src="./src/script.js"></script>
+  </body>
+</html>

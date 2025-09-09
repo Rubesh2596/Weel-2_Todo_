@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Tracker | Your Futuristic To-Do App</title>
+    <link href="./dist/output.css" rel="stylesheet">
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+    <style>
+      /* --- Global Styles --- */
+      html {
+        scroll-behavior: smooth;
+      }
+      /* Custom scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #1e293b;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #475569;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+      }
+
+      /* Monospace font */
+      @import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&display=swap");
+      .font-fira {
+        font-family: "Fira Code", monospace;
+      }
+
+      /* --- Canvas Background --- */
+      #interactive-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+
+      .feature-shard, .how-it-works-step {
+        background-color: rgba(9, 22, 41, 0.7);
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(14, 165, 233, 0.2);
+        transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      }
+      
+      .feature-shard, .how-it-works-step {
+        clip-path: polygon(0% 0%, 100% 0%, 100% 90%, 90% 100%, 0% 100%);
+      }
+
+      .feature-shard:hover, .how-it-works-step:hover {
+        transform: translateY(-10px) scale(1.03);
+        border-color: rgba(14, 165, 233, 0.6);
+        box-shadow: 0 15px 35px -10px rgba(14, 165, 233, 0.3);
+      }
+      
+      .navbar {
+        backdrop-filter: blur(10px);
+        background-color: rgba(15, 23, 42, 0.8); /* slate-900 with opacity */
+      }
+
+      /* Mobile hamburger menu - transition for smoothness */
+      #mobile-menu {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s ease-in-out;
+      }
+      
+      #mobile-menu.active {
+        max-height: 500px; /* Adjust as needed */
+      }
+
+      /* Disable hover effects on touch devices for better UX */
+       @media (hover: none) {
+         .feature-shard:hover, .how-it-works-step:hover {
+            transform: none;
+            box-shadow: none;
+         }
+       }
+
+      @media (max-width: 768px) {
+        .feature-shard:hover, .how-it-works-step:hover {
+          transform: none;
+          border-color: rgba(14, 165, 233, 0.4);
+          box-shadow: 0 8px 20px -5px rgba(14, 165, 233, 0.2);
+        }
+      }
+    </style>
+    <script>
+      tailwind.config = { darkMode: "class" };
+    </script>
+  </head>
+  <body class="bg-slate-900 text-slate-200 font-sans antialiased">
+    <canvas id="interactive-bg"></canvas>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar fixed top-0 left-0 right-0 z-50 border-b border-slate-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-lg sm:text-xl text-sky-400 font-fira">&lt;TaskTracker /&gt;</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#features" class="text-slate-300 hover:text-sky-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">Features</a>
+                        <a href="#use-cases" class="text-slate-300 hover:text-sky-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">Use Cases</a>
+                        <a href="#footer" class="text-slate-300 hover:text-sky-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">Contact</a>
+                        <a href="todo.html" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-md text-sm font-bold font-fira transition-colors">// LAUNCH_APP</a>
+                    </div>
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden">
+                    <button id="mobile-menu-btn" class="text-slate-300 hover:text-sky-400 focus:outline-none p-2">
+                        <i id="mobile-menu-icon" class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <div id="mobile-menu" class="md:hidden">
+                <div class="flex flex-col space-y-3 pt-2 pb-4">
+                    <a href="#features" class="text-slate-300 hover:text-sky-400 block px-3 py-2 rounded-md text-base font-medium">Features</a>
+                    <a href="#use-cases" class="text-slate-300 hover:text-sky-400 block px-3 py-2 rounded-md text-base font-medium">Use Cases</a>
+                    <a href="#footer" class="text-slate-300 hover:text-sky-400 block px-3 py-2 rounded-md text-base font-medium">Contact</a>
+                    <a href="todo.html" class="bg-sky-600 hover:bg-sky-500 text-white mt-2 px-3 py-2 rounded-md font-bold font-fira transition-colors text-center">// LAUNCH_APP</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+  <header
+  class="relative text-center h-screen flex flex-col justify-center items-center px-4 overflow-hidden bg-cover bg-center lg:bg-[url('https://i.pinimg.com/736x/70/f4/81/70f481af5c3b0dc183e4e13042eac492.jpg')] sm:hidden"
+>
+  <!-- Overlay for darkening the background -->
+  <div class="absolute inset-0 bg-slate-800/75"></div>
+
+  <!-- Content -->
+  <div class="relative z-10">
+    <h1
+      class="text-5xl md:text-7xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-sky-400"
+    >
+      Welcome to Task Tracker
+    </h1>
+
+    <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-3xl mx-auto">
+      The next-generation to-do application designed to bring clarity and focus to your digital life. Organize, execute, and achieve with unparalleled style.
+    </p>
+
+    <a
+      href="todo.html"
+      class="mt-10 inline-block bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-sky-900/50 font-fira"
+    >
+      // INITIALIZE_SESSION
+    </a>
+  </div>
+</header>
+  <header
+  class="relative text-center h-screen  flex-col justify-center items-center px-4 overflow-hidden bg-cover bg-center lg:bg-[url('https://i.pinimg.com/1200x/2e/d0/37/2ed037bdea2e0af0a5a0bc95ee8f5252.jpg')] hidden sm:flex"
+>
+  <!-- Overlay for darkening the background -->
+  <div class="absolute inset-0 bg-slate-800/75"></div>
+
+  <!-- Content -->
+  <div class="relative z-10">
+    <h1
+      class="text-5xl md:text-7xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-sky-400"
+    >
+      Welcome to Task Tracker
+    </h1>
+
+    <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-3xl mx-auto">
+      The next-generation to-do application designed to bring clarity and focus to your digital life. Organize, execute, and achieve with unparalleled style.
+    </p>
+
+    <a
+      href="todo.html"
+      class="mt-10 inline-block bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 transform hover:scale-[1.02] shadow-lg shadow-sky-900/50 font-fira"
+    >
+      // INITIALIZE_SESSION
+    </a>
+  </div>
+</header>
+
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 relative z-20">
+        <!-- Features Section -->
+        <section id="features" class="py-16 lg:py-24">
+            <div class="text-center mb-16">
+                 <h2 class="text-3xl lg:text-4xl font-bold text-slate-200">System Features</h2>
+                 <p class="text-slate-500 mt-2 text-base">Core functionalities integrated into the system.</p>
+            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-tasks"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Intuitive Management</h3>
+                <p class="text-slate-400 text-base">Add, edit, and delete tasks with a futuristic interface that feels like interacting with data shards.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-microphone-lines"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Voice Commands</h3>
+                <p class="text-slate-400 text-base">Go hands-free. Use your voice to add new tasks and manage your to-do list effortlessly.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-filter"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Smart Filtering</h3>
+                <p class="text-slate-400 text-base">Quickly sort through your tasks. Filter by project, due date, or completion status to find what you need.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-folder-tree"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Project Organization</h3>
+                <p class="text-slate-400 text-base">Group your tasks into projects. Keep your personal and professional life neatly organized and separated.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-search"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Search & Export</h3>
+                <p class="text-slate-400 text-base">Instantly find any task with the powerful search feature. Export your data anytime you need it.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-palette"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">Futuristic Design</h3>
+                <p class="text-slate-400 text-base">A stunning, animated interface with a sci-fi aesthetic that makes productivity a visually engaging experience.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section id="how-it-works" class="py-16 lg:py-24">
+            <div class="text-center mb-16">
+                 <h2 class="text-3xl lg:text-4xl font-bold text-slate-200">A Simple Workflow</h2>
+                 <p class="text-slate-500 mt-2 text-base">Get started in seconds with our streamlined process.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 text-center">
+                <div class="how-it-works-step p-6 lg:p-8">
+                    <div class="text-3xl lg:text-4xl text-violet-400 mb-4"><i class="fa-solid fa-plus-square"></i></div>
+                    <h3 class="text-xl font-bold text-slate-100">1. Add a Task</h3>
+                    <p class="text-slate-400 mt-2 text-base">Quickly add a new task using the input field or voice command.</p>
+                </div>
+                <div class="how-it-works-step p-6 lg:p-8">
+                    <div class="text-3xl lg:text-4xl text-violet-400 mb-4"><i class="fa-solid fa-check-double"></i></div>
+                    <h3 class="text-xl font-bold text-slate-100">2. Track Progress</h3>
+                    <p class="text-slate-400 mt-2 text-base">Organize tasks into projects, mark them as complete, and watch your productivity soar.</p>
+                </div>
+                <div class="how-it-works-step p-6 lg:p-8">
+                    <div class="text-3xl lg:text-4xl text-violet-400 mb-4"><i class="fa-solid fa-rocket"></i></div>
+                    <h3 class="text-xl font-bold text-slate-100">3. Achieve Goals</h3>
+                    <p class="text-slate-400 mt-2 text-base">Stay on top of your objectives and bring your projects to completion.</p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Use Cases Section -->
+        <section id="use-cases" class="py-16 lg:py-24">
+            <div class="text-center mb-16">
+                 <h2 class="text-3xl lg:text-4xl font-bold text-slate-200">Built For Every Workflow</h2>
+                 <p class="text-slate-500 mt-2 text-base">Whether you're a solo creative or part of a bustling team, Task Tracker adapts to you.</p>
+            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-code"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">For Developers</h3>
+                <p class="text-slate-400 text-base">Track bugs, manage sprints, and organize feature backlogs. Integrate your coding workflow with clear, actionable tasks.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-graduation-cap"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">For Students</h3>
+                <p class="text-slate-400 text-base">Never miss a deadline. Organize assignments, track study sessions, and manage group projects all in one place.</p>
+            </div>
+            <div class="feature-shard p-6 lg:p-8 text-center">
+                <div class="text-3xl lg:text-4xl text-sky-400 mb-4"><i class="fa-solid fa-sitemap"></i></div>
+                <h3 class="text-xl lg:text-2xl font-bold mb-3 text-slate-100">For Project Managers</h3>
+                <p class="text-slate-400 text-base">Get a high-level overview of all your projects. Assign tasks, monitor progress, and keep your team on the same page.</p>
+            </div>
+          </div>
+        </section>
+
+         <!-- Final CTA Section -->
+        <section class="py-16 lg:py-24">
+            <div class="text-center bg-slate-800/50 border border-slate-700/50 rounded-lg p-8 sm:p-12 lg:p-16">
+                <h2 class="text-3xl lg:text-4xl font-bold text-slate-100">Ready to Upgrade Your Productivity?</h2>
+                <p class="mt-4 text-base lg:text-lg text-slate-400 max-w-2xl mx-auto">Stop letting tasks slip through the cracks. Take control and start achieving your goals today.</p>
+                 <a
+                  href="todo.html"
+                  class="mt-8 inline-block bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg shadow-violet-900/50 font-fira text-base"
+                >
+                  // START_TRACKING
+                </a>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Footer -->
+    <footer id="footer" class="text-center p-8 sm:p-10 text-slate-500 border-t border-slate-700/50">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
+        <p class="text-sm sm:text-base">&copy; <span id="current-year"></span> Task Tracker. All systems operational.</p>
+        <div class="flex items-center gap-4 text-xl">
+          <a href="#" class="text-slate-500 hover:text-sky-400 transition-colors"><i class="fab fa-github"></i></a>
+          <a href="#" class="text-slate-500 hover:text-sky-400 transition-colors"><i class="fab fa-twitter"></i></a>
+          <a href="mailto:contact@tasktracker.dev" class="text-slate-500 hover:text-sky-400 transition-colors"><i class="fas fa-envelope"></i></a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Mobile menu toggle
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+
+      mobileMenuBtn.addEventListener('click', function() {
+        mobileMenu.classList.toggle('active');
+        // Toggle icon between bars and close
+        if (mobileMenu.classList.contains('active')) {
+          mobileMenuIcon.classList.remove('fa-bars');
+          mobileMenuIcon.classList.add('fa-times');
+        } else {
+          mobileMenuIcon.classList.remove('fa-times');
+          mobileMenuIcon.classList.add('fa-bars');
+        }
+      });
+
+      // Close mobile menu when clicking on links
+      document.querySelectorAll('#mobile-menu a').forEach(link => {
+        link.addEventListener('click', function() {
+          mobileMenu.classList.remove('active');
+          mobileMenuIcon.classList.remove('fa-times');
+          mobileMenuIcon.classList.add('fa-bars');
+        });
+      });
+
+      // Set current year
+      document.getElementById("current-year").textContent = new Date().getFullYear();
+
+      // Interactive background canvas
+      const canvas = document.getElementById('interactive-bg');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      
+      function createParticles() {
+          particles = [];
+          // Reduce particles on smaller screens
+          let particleCount = window.innerWidth > 768 ? 100 : 30;
+          for (let i = 0; i < particleCount; i++) {
+              particles.push({
+                  x: Math.random() * canvas.width,
+                  y: Math.random() * canvas.height,
+                  vx: (Math.random() - 0.5) * 0.3,
+                  vy: (Math.random() - 0.5) * 0.3,
+                  size: Math.random() * 2 + 1,
+                  opacity: Math.random() * 0.5 + 0.2
+              });
+          }
+      }
+
+      function animateParticles() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          
+          particles.forEach(p => {
+              p.x += p.vx;
+              p.y += p.vy;
+
+              if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+              if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+              ctx.fillStyle = `rgba(14, 165, 233, ${p.opacity})`;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+              ctx.fill();
+          });
+
+          requestAnimationFrame(animateParticles);
+      }
+      
+      resizeCanvas();
+      createParticles();
+      animateParticles();
+      
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        createParticles();
+      });
+    </script>
+  </body>
+</html>
+
