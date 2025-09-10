@@ -285,16 +285,15 @@ const updateFilterCounts = () => {
             taskElement.className = 'task-item relative group bg-slate-800/60 border-y border-sky-900/50 p-3 transition-all duration-300 hover:border-sky-700/80 hover:bg-slate-800/90';
             taskElement.dataset.id = task.id;
 
-     taskElement.innerHTML = `
-<div class="relative group font-fira transition-all duration-300 ease-out ${task.completed ? 'opacity-50' : 'hover:-translate-y-1 hover:scale-[1.03]'}">
+   taskElement.innerHTML = `
+<div class="relative group font-fira transition-all duration-300 ease-out list-none ${task.completed ? 'opacity-50' : 'hover:-translate-y-1 hover:scale-[1.03]'}">
   
   <!-- Main Card Body -->
-  <div class="relative flex items-center justify-between w-full p-4 overflow-hidden
+  <div class="relative flex items-center justify-between w-full p-4
               bg-slate-800/50 backdrop-blur-md border border-slate-700 
               rounded-xl shadow-lg transition-all duration-300
               group-hover:border-cyan-400/50 group-hover:shadow-cyan-500/40
-              ${task.completed ? 'bg-slate-900/70 line-through text-slate-500' : 'text-cyan-200'}"
-       style="clip-path: polygon(0% 0%, 100% 0%, 100% 80%, 95% 100%, 0% 100%);">
+              ${task.completed ? 'bg-slate-900/70 line-through text-slate-500' : 'text-cyan-200'}">
 
     <!-- Left: Checkbox & Task -->
     <div class="flex items-center gap-4 z-10 overflow-hidden">
@@ -302,13 +301,15 @@ const updateFilterCounts = () => {
                      ${task.completed ? 'text-cyan-400' : 'text-slate-500 hover:text-cyan-300'}">
         <i class="fa-solid ${task.completed ? 'fa-check-square' : 'fa-square'}"></i>
       </button>
-      <span class="truncate text-lg font-medium tracking-wide">
-        ${task.text}
-      </span>
+      <span class="truncate text-sm sm:text-lg font-medium tracking-wide sm:tracking-wide">
+  ${task.text}
+</span>
+
     </div>
 
     <!-- Right: Due Date & Actions -->
-    <div class="flex items-center gap-3 z-10">
+   <div class="flex items-center gap-2 sm:gap-4 z-10 overflow-hidden">
+
        ${task.dueDate ? `
         <span class="hidden sm:flex items-center text-xs px-3 py-1 rounded-full
                      bg-gradient-to-r from-cyan-700 to-sky-700 text-white/90 shadow-md tracking-wider">
@@ -316,11 +317,11 @@ const updateFilterCounts = () => {
         </span>` : ''}
 
       <!-- Edit/Delete Buttons -->
-      <div class="flex items-center gap-3 text-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <button class="edit-btn hover:text-emerald-400">
+      <div class="flex items-center gap-3 text-lg">
+        <button class="edit-btn hover:text-emerald-400 transition-colors">
           <i class="fa-solid fa-pen-to-square"></i>
         </button>
-        <button class="delete-btn hover:text-red-500">
+        <button class="delete-btn hover:text-red-500 transition-colors">
           <i class="fa-solid fa-trash-can"></i>
         </button>
       </div>
@@ -337,6 +338,8 @@ const updateFilterCounts = () => {
   </div>
 </div>
 `;
+
+
 
 
 
@@ -364,22 +367,56 @@ const updateFilterCounts = () => {
     const openEditModal = (task) => {
         if (!editModal) return;
         editModal.innerHTML = `
-            <div class="bg-slate-800 rounded-xl shadow-2xl p-6 w-full max-w-2xl border border-slate-700 mx-4">
-                <h2 class="text-2xl font-bold mb-4">Edit Task</h2>
-                <form id="edit-task-form">
-                    <input type="hidden" id="edit-task-id" value="${task.id}">
-                    <input type="text" id="edit-task-text" class="w-full bg-slate-700 p-3 rounded-md mb-4 focus:outline-none focus:ring-2 focus:ring-sky-500" value="${task.text}">
-                    <div class="mb-4"><label class="block text-sm font-medium text-slate-400 mb-2">Notes</label><textarea id="edit-task-notes" rows="4" class="w-full bg-slate-700 p-3 rounded-md" placeholder="Add extra details...">${task.notes || ''}</textarea></div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <div><label class="block text-sm font-medium text-slate-400 mb-2">Due Date</label><input type="date" id="edit-task-due-date" class="w-full bg-slate-700 p-3 rounded-md" value="${task.dueDate || ''}"></div>
-                        <div><label class="block text-sm font-medium text-slate-400 mb-2">Project</label><select id="edit-task-project" class="w-full bg-slate-700 p-3 rounded-md">${projects.map(p => `<option value="${p}" ${p === task.project ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
-                    </div>
-                    <div class="flex justify-end gap-4">
-                        <button type="button" id="cancel-edit" class="bg-slate-600 hover:bg-slate-500 font-bold py-2 px-5 rounded-lg">Cancel</button>
-                        <button type="submit" class="bg-sky-600 hover:bg-sky-500 font-bold py-2 px-5 rounded-lg">Save Changes</button>
-                    </div>
-                </form>
-            </div>`;
+<div class="bg-slate-800 rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-2xl border border-slate-700 mx-2 sm:mx-4">
+    <h2 class="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Edit Task</h2>
+    <form id="edit-task-form">
+        <input type="hidden" id="edit-task-id" value="${task.id}">
+        
+        <!-- Task Text -->
+        <input 
+            type="text" 
+            id="edit-task-text" 
+            class="w-full bg-slate-700 p-2 sm:p-3 rounded-md mb-3 sm:mb-4 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-sky-500" 
+            value="${task.text}">
+        
+        <!-- Notes -->
+        <div class="mb-3 sm:mb-4">
+            <label class="block text-xs sm:text-sm font-medium text-slate-400 mb-1 sm:mb-2">Notes</label>
+            <textarea 
+                id="edit-task-notes" 
+                rows="4" 
+                class="w-full bg-slate-700 p-2 sm:p-3 rounded-md text-sm sm:text-base" 
+                placeholder="Add extra details...">${task.notes || ''}</textarea>
+        </div>
+        
+        <!-- Date + Project -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4">
+            <div>
+                <label class="block text-xs sm:text-sm font-medium text-slate-400 mb-1 sm:mb-2">Due Date</label>
+                <input 
+                    type="date" 
+                    id="edit-task-due-date" 
+                    class="w-full bg-slate-700 p-2 sm:p-3 rounded-md text-sm sm:text-base" 
+                    value="${task.dueDate || ''}">
+            </div>
+            <div>
+                <label class="block text-xs sm:text-sm font-medium text-slate-400 mb-1 sm:mb-2">Project</label>
+                <select 
+                    id="edit-task-project" 
+                    class="w-full bg-slate-700 p-2 sm:p-3 rounded-md text-sm sm:text-base">
+                    ${projects.map(p => `<option value="${p}" ${p === task.project ? 'selected' : ''}>${p}</option>`).join('')}
+                </select>
+            </div>
+        </div>
+        
+        <!-- Buttons -->
+        <div class="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4">
+            <button type="button" id="cancel-edit" class="bg-slate-600 hover:bg-slate-500 font-bold py-2 px-4 sm:px-5 rounded-lg text-sm sm:text-base">Cancel</button>
+            <button type="submit" class="bg-sky-600 hover:bg-sky-500 font-bold py-2 px-4 sm:px-5 rounded-lg text-sm sm:text-base">Save Changes</button>
+        </div>
+    </form>
+</div>`;
+
         editModal.classList.remove('hidden');
         document.getElementById('cancel-edit').addEventListener('click', () => editModal.classList.add('hidden'));
         document.getElementById('edit-task-form').addEventListener('submit', handleEditSubmit);
